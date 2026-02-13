@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  btc-monitor:
+    build: .
+    container_name: btc-monitor
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+      - ./price_log.txt:/app/price_log.txt
+    networks:
+      - es-network
+
+networks:
+  es-network:
+    external: true
+    name: elasticsearch-global-net

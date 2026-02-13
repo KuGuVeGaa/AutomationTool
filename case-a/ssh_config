@@ -1,0 +1,21 @@
+
+Host node1
+    HostName localhost
+    Port 2221
+    User root
+    StrictHostKeyChecking no
+    UserKnownHostsFile /dev/null
+
+Host node2
+    HostName localhost
+    Port 2222
+    User root
+    StrictHostKeyChecking no
+    UserKnownHostsFile /dev/null
+
+Host node3
+    HostName localhost
+    Port 2223
+    User root
+    StrictHostKeyChecking no
+    UserKnownHostsFile /dev/null

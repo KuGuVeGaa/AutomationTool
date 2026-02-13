@@ -1,0 +1,121 @@
+version: '3.8'
+
+services:
+  node1:
+    build: .
+    container_name: es-node1
+    hostname: node1
+    environment:
+      - node.name=node1
+      - cluster.name=es-cluster
+      - discovery.seed_hosts=node2,node3
+      - cluster.initial_master_nodes=node1,node2,node3
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es-data1:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+      - "2221:22"
+    networks:
+      - es-network
+
+  node2:
+    build: .
+    container_name: es-node2
+    hostname: node2
+    environment:
+      - node.name=node2
+      - cluster.name=es-cluster
+      - discovery.seed_hosts=node1,node3
+      - cluster.initial_master_nodes=node1,node2,node3
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es-data2:/usr/share/elasticsearch/data
+    ports:
+      - "9201:9200"
+      - "2222:22"
+    networks:
+      - es-network
+
+  node3:
+    build: .
+    container_name: es-node3
+    hostname: node3
+    environment:
+      - node.name=node3
+      - cluster.name=es-cluster
+      - discovery.seed_hosts=node1,node2
+      - cluster.initial_master_nodes=node1,node2,node3
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es-data3:/usr/share/elasticsearch/data
+    ports:
+      - "9202:9200"
+      - "2223:22"
+    networks:
+      - es-network
+
+  cerebro:
+    image: lmenezes/cerebro:0.9.4
+    container_name: es-cerebro
+    ports:
+      - "9000:9000"
+    command:
+      - -Dhosts.0.host=http://node1:9200
+    networks:
+      - es-network
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: es-kibana
+    environment:
+      - SERVER_NAME=kibana
+      - ELASTICSEARCH_HOSTS=http://node1:9200
+    ports:
+      - "5601:5601"
+    networks:
+      - es-network
+    depends_on:
+      - node1
+
+  nginx:
+    image: nginx:latest
+    container_name: es-loadbalancer
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+    networks:
+      - es-network
+    depends_on:
+      - node1
+      - node2
+      - node3
+
+volumes:
+  es-data1:
+  es-data2:
+  es-data3:
+
+networks:
+  es-network:
+    name: elasticsearch-global-net
+    driver: bridge

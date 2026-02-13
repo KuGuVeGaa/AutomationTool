@@ -1,0 +1,62 @@
+---
+- name: Build and Deploy Elasticsearch Cluster
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  
+  tasks:
+    - name: Build Docker image
+      community.docker.docker_image:
+        name: elasticsearch-ssh
+        build:
+          path: "{{ playbook_dir }}/.."
+        source: build
+        force_source: true
+      tags: build
+
+    - name: Start Elasticsearch cluster with docker-compose
+      community.docker.docker_compose_v2:
+        project_src: "{{ playbook_dir }}/.."
+        state: present
+      tags: deploy
+
+    - name: Wait for Elasticsearch to start
+      pause:
+        seconds: 30
+      tags: deploy
+
+    - name: Check cluster health
+      uri:
+        url: http://localhost:9200/_cluster/health
+        method: GET
+        return_content: yes
+      register: cluster_health
+      retries: 10
+      delay: 10
+      until: cluster_health.status == 200
+      tags: verify
+
+    - name: Display cluster health
+      debug:
+        msg: "Cluster Status: {{ cluster_health.json.status }}, Nodes: {{ cluster_health.json.number_of_nodes }}"
+      tags: verify
+
+---
+- name: Verify SSH connectivity to nodes
+  hosts: elasticsearch_cluster
+  gather_facts: false
+  
+  tasks:
+    - name: Ping nodes via SSH
+      ping:
+      tags: ssh-test
+
+    - name: Get hostname
+      command: hostname
+      register: hostname_result
+      tags: ssh-test
+
+    - name: Display hostname
+      debug:
+        msg: "Connected to: {{ hostname_result.stdout }}"
+      tags: ssh-test
